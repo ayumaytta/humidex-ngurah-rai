@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prakiraan Humidex — Bandara Ngurah Rai</title>
+  <style>
+    :root {
+      --bg: #eef3f7;
+      --ink: #0f172a;
+      --muted: #475569;
+      --navy: #0b3b66;
+      --card: #ffffff;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--ink); padding: 20px; display: flex; justify-content: center; }
+
+    .poster {
+      width: 100%;
+      max-width: 960px;
+      background: linear-gradient(180deg, #0b4f8a 0%, #2a85b8 34%, #f4f7fa 34%, #f4f7fa 100%);
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 18px 45px rgba(15, 23, 42, 0.14);
+      border: 1px solid rgba(255,255,255,0.6);
+    }
+
+    .hero {
+      padding: 28px 28px 22px;
+      color: #fff;
+      text-align: center;
+    }
+    .pill {
+      display: inline-block;
+      background: rgba(255,255,255,0.18);
+      border: 1px solid rgba(255,255,255,0.35);
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+    }
+    .hero h1 { margin: 12px 0 6px; font-size: clamp(1.5rem, 3vw, 2.2rem); font-weight: 800; }
+    .hero p { margin: 0; font-size: 0.96rem; opacity: 0.95; }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 18px;
+      padding: 0 24px 22px;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.1);
+      border: 1px solid #e2e8f0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .card-top {
+      background: var(--navy);
+      color: #fff;
+      padding: 10px 14px;
+      font-weight: 800;
+      font-size: 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .card-top span.tag { font-size: 0.78rem; font-weight: 600; opacity: 0.9; }
+
+    .photo-box {
+      height: 132px;
+      background: linear-gradient(135deg, #0284c7, #38bdf8 55%, #fde68a 100%);
+      position: relative;
+      display: flex;
+      align-items: flex-end;
+      padding: 10px 12px;
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.85rem;
+      text-shadow: 0 1px 6px rgba(0,0,0,0.45);
+    }
+
+    .status-bar {
+      padding: 10px 14px;
+      text-align: center;
+      font-weight: 800;
+      font-size: 0.95rem;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+    }
+    .safe { background: #16a34a; color: #fff; }
+    .mild { background: #eab308; color: #1e293b; }
+    .moderate { background: #f97316; color: #fff; }
+    .high { background: #dc2626; color: #fff; }
+    .extreme { background: #450a0a; color: #fecaca; }
+
+    .metrics {
+      padding: 14px 16px 18px;
+      display: grid;
+      gap: 10px;
+      font-size: 0.95rem;
+    }
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px dashed #e2e8f0;
+      padding-bottom: 8px;
+    }
+    .row:last-child { border-bottom: 0; padding-bottom: 0; }
+    .label { color: var(--muted); font-weight: 600; display: flex; align-items: center; gap: 8px; }
+    .val { font-weight: 800; color: var(--ink); }
+
+    .legend-wrap {
+      padding: 0 24px 20px;
+    }
+    .legend {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      border-radius: 10px;
+      overflow: hidden;
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-align: center;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+    }
+    .legend div { padding: 9px 6px; }
+
+    footer {
+      background: #0f172a;
+      color: #cbd5e1;
+      padding: 14px 24px;
+      font-size: 0.82rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .toolbar {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      padding: 0 24px 18px;
+    }
+    button {
+      border: 0;
+      background: #0f172a;
+      color: #fff;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <section class="poster">
+    <header class="hero">
+      <div class="pill">AREA BANDARA NGURAH RAI · -8.7482, 115.1672</div>
+      <h1>Prakiraan Kenyamanan Termal (Humidex)</h1>
+      <p id="periodeText">Memuat prakiraan 3 hari ke depan...</p>
+    </header>
+
+    <div id="cards" class="cards"></div>
+
+    <div class="legend-wrap">
+      <div class="legend">
+        <div class="safe">Nyaman<br/>&lt; 30</div>
+        <div class="mild">Sedikit Tdk Nyaman<br/>30–39</div>
+        <div class="moderate">Tidak Nyaman<br/>40–45</div>
+        <div class="high">Sangat Tdk Nyaman<br/>46–53</div>
+        <div class="extreme">Berbahaya<br/>&ge; 54</div>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <button type="button" id="reloadBtn">Perbarui Data API</button>
+      <button type="button" onclick="window.print()">Cetak / Simpan PDF</button>
+    </div>
+
+    <footer>
+      <span id="sourceNote">Model: ECMWF IFS 0.25° Ensemble Mean</span>
+      <span>Skala Humidex: Environment Canada (Adaptasi PKL)</span>
+    </footer>
+  </section>
+
+  <script>
+    const LAT = -8.7482;
+    const LON = 115.1672;
+
+    function dewPointC(t, rh) {
+      const a = 17.27, b = 237.7;
+      const rhC = Math.max(1, Math.min(100, rh));
+      const g = (a * t) / (b + t) + Math.log(rhC / 100);
+      return (b * g) / (a - g);
+    }
+
+    function calcHumidex(t, rh) {
+      const td = dewPointC(t, rh);
+      const e = 6.11 * Math.exp(5417.7530 * ((1 / 273.16) - (1 / (273.15 + td))));
+      return t + (5 / 9) * (e - 10);
+    }
+
+    function classify(h) {
+      if (h < 30) return { label: "NYAMAN", cls: "safe" };
+      if (h < 40) return { label: "SEDIKIT TIDAK NYAMAN", cls: "mild" };
+      if (h < 46) return { label: "TIDAK NYAMAN", cls: "moderate" };
+      if (h < 54) return { label: "SANGAT TIDAK NYAMAN", cls: "high" };
+      return { label: "SANGAT BERBAHAYA", cls: "extreme" };
+    }
+
+    function renderCards(dates, temps, rhs, sourceLabel) {
+      document.getElementById("periodeText").textContent =
+        `Periode: ${dates[0]} s.d. ${dates[dates.length - 1]} · Pesisir Selatan Bali`;
+
+      const container = document.getElementById("cards");
+      container.innerHTML = dates.map((d, idx) => {
+        const t = Number(temps[idx]);
+        const rh = Number(rhs[idx]);
+        const hx = calcHumidex(t, rh);
+        const cat = classify(hx);
+
+        return `
+          <article class="card">
+            <div class="card-top">
+              <span>Ngurah Rai</span>
+              <span class="tag">Hari ${idx + 1} · ${d}</span>
+            </div>
+            <div class="photo-box">Tuban / Kuta Selatan · Pesisir Bali</div>
+            <div class="status-bar ${cat.cls}">${cat.label}</div>
+            <div class="metrics">
+              <div class="row"><span class="label">🌡️ Humidex</span><span class="val">${hx.toFixed(1)}</span></div>
+              <div class="row"><span class="label">☀️ Suhu</span><span class="val">${t.toFixed(1)} °C</span></div>
+              <div class="row"><span class="label">💧 Kelembapan</span><span class="val">${rh.toFixed(1)} %</span></div>
+            </div>
+          </article>
+        `;
+      }).join("");
+
+      document.getElementById("sourceNote").textContent = `Sumber: ${sourceLabel}`;
+    }
+
+    async function loadForecast() {
+      const url = `https://ensemble-api.open-meteo.com/v1/ensemble?latitude=${LAT}&longitude=${LON}&models=ecmwf_ifs025_ensemble_mean&daily=temperature_2m_mean,relative_humidity_2m_mean&forecast_days=3&timezone=Asia/Makassar`;
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        renderCards(
+          data.daily.time,
+          data.daily.temperature_2m_mean,
+          data.daily.relative_humidity_2m_mean,
+          "Open-Meteo Ensemble Mean (Live)"
+        );
+      } catch (e) {
+        renderCards(
+          ["2026-12-30", "2026-12-31", "2027-01-01"],
+          [27.6, 27.4, 27.2],
+          [87.0, 87.0, 86.0],
+          `Fallback lokal (${e.message})`
+        );
+      }
+    }
+
+    document.getElementById("reloadBtn").addEventListener("click", loadForecast);
+    loadForecast();
+  </script>
+</body>
+</html>

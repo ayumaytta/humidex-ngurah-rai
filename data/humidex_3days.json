@@ -1,0 +1,40 @@
+{
+  "lokasi": "Bandara Internasional I Gusti Ngurah Rai, Bali",
+  "koordinat": {
+    "lat": -8.7482,
+    "lon": 115.1672
+  },
+  "model": "ecmwf_ifs025_ensemble_mean",
+  "data": [
+    {
+      "tanggal": "2026-12-30",
+      "temp_c": 27.6,
+      "rh_pct": 87.0,
+      "dew_point_c": 25.2,
+      "humidex": 40.2,
+      "kategori": "Tidak Nyaman",
+      "level": "moderate",
+      "saran": "Batasi aktivitas fisik berat di siang hari."
+    },
+    {
+      "tanggal": "2026-12-31",
+      "temp_c": 27.4,
+      "rh_pct": 87.0,
+      "dew_point_c": 25.0,
+      "humidex": 39.8,
+      "kategori": "Sedikit Tidak Nyaman",
+      "level": "mild",
+      "saran": "Cukup hidrasi dan manfaatkan area teduh."
+    },
+    {
+      "tanggal": "2027-01-01",
+      "temp_c": 27.2,
+      "rh_pct": 86.0,
+      "dew_point_c": 24.6,
+      "humidex": 39.2,
+      "kategori": "Sedikit Tidak Nyaman",
+      "level": "mild",
+      "saran": "Cukup hidrasi dan manfaatkan area teduh."
+    }
+  ]
+}
