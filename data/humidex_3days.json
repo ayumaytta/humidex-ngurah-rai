@@ -5,6 +5,8 @@
     "lon": 115.1672
   },
   "model": "ecmwf_ifs025_ensemble_mean",
+  "timezone": "Asia/Makassar",
+  "last_updated_wita": "2026-12-30T10:17:06+08:00",
   "data": [
     {
       "tanggal": "2026-12-30",
