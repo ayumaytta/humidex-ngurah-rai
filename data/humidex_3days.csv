@@ -1,4 +1,4 @@
-tanggal,temp_c,rh_pct,dew_point_c,humidex,kategori,level,saran
-2026-12-30,27.6,87.0,25.2,40.2,Tidak Nyaman,moderate,Batasi aktivitas fisik berat di siang hari.
-2026-12-31,27.4,87.0,25.0,39.8,Sedikit Tidak Nyaman,mild,Cukup hidrasi dan manfaatkan area teduh.
-2027-01-01,27.2,86.0,24.6,39.2,Sedikit Tidak Nyaman,mild,Cukup hidrasi dan manfaatkan area teduh.
+last_updated_wita,tanggal,temp_c,rh_pct,dew_point_c,humidex,kategori,level,saran
+2026-12-30T13:43:18+08:00,2026-12-30,27.6,88.0,25.4,40.4,Tidak Nyaman,moderate,Batasi aktivitas fisik berat di siang hari.
+2026-12-30T13:43:18+08:00,2026-12-31,27.4,86.0,24.8,39.6,Sedikit Tidak Nyaman,mild,Cukup hidrasi dan manfaatkan area teduh.
+2026-12-30T13:43:18+08:00,2027-01-01,27.2,86.0,24.6,39.2,Sedikit Tidak Nyaman,mild,Cukup hidrasi dan manfaatkan area teduh.

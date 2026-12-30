@@ -1,6 +1,7 @@
 import csv
 import json
 import math
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -41,22 +42,43 @@ def kategori_humidex(h: float) -> dict:
     return {"label": "Berbahaya", "level": "extreme", "saran": "Waspada risiko heat stroke; hindari paparan langsung."}
 
 
-def ambil_data_open_meteo(forecast_days: int = 3) -> list[dict]:
+def _is_valid_number(value: object) -> bool:
+    if value is None or isinstance(value, bool):
+        return False
+    try:
+        num = float(value)
+    except (TypeError, ValueError):
+        return False
+    return math.isfinite(num)
+
+
+def ambil_data_open_meteo(forecast_days: int = 3, retries: int = 3) -> list[dict]:
+    days_count = max(1, int(forecast_days))
     params = urllib.parse.urlencode({
         "latitude": LAT,
         "longitude": LON,
         "models": "ecmwf_ifs025_ensemble_mean",
         "daily": "temperature_2m_mean,relative_humidity_2m_mean",
-        "forecast_days": forecast_days,
+        "forecast_days": days_count,
         "timezone": TIMEZONE,
     })
     url = f"https://ensemble-api.open-meteo.com/v1/ensemble?{params}"
 
-    try:
-        with urllib.request.urlopen(url, timeout=20) as resp:
-            payload = json.loads(resp.read().decode("utf-8"))
-    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
-        raise RuntimeError(f"Gagal mengambil data dari Open-Meteo API: {exc}") from exc
+    payload = None
+    last_exc: Exception | None = None
+    for attempt in range(1, retries + 1):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "humidex-ngurah-rai/1.0"})
+            with urllib.request.urlopen(req, timeout=20) as resp:
+                payload = json.loads(resp.read().decode("utf-8"))
+            break
+        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
+            last_exc = exc
+            if attempt < retries:
+                time.sleep(2 * attempt)
+
+    if payload is None:
+        raise RuntimeError(f"Gagal mengambil data dari Open-Meteo API: {last_exc}") from last_exc
 
     daily = payload.get("daily") or {}
     times = daily.get("time") or []
@@ -68,7 +90,7 @@ def ambil_data_open_meteo(forecast_days: int = 3) -> list[dict]:
 
     rows = []
     for i, tanggal in enumerate(times):
-        if temps[i] is None or rhs[i] is None:
+        if not tanggal or not _is_valid_number(temps[i]) or not _is_valid_number(rhs[i]):
             continue
         temp = float(temps[i])
         rh = float(rhs[i])
@@ -76,7 +98,7 @@ def ambil_data_open_meteo(forecast_days: int = 3) -> list[dict]:
         humidex = hitung_humidex(temp, rh)
         info = kategori_humidex(humidex)
         rows.append({
-            "tanggal": tanggal,
+            "tanggal": str(tanggal),
             "temp_c": round(temp, 1),
             "rh_pct": round(rh, 1),
             "dew_point_c": round(dew_point, 1),
@@ -110,7 +132,7 @@ def simpan_output(rows: list[dict]) -> None:
         "last_updated_wita": updated_wita,
         "data": rows,
     }
-    json_path.write_text(json.dumps(output, indent=2, ensure_ascii=False), encoding="utf-8")
+    json_path.write_text(json.dumps(output, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
     fieldnames = ["last_updated_wita", *rows[0].keys()]
     with csv_path.open("w", newline="", encoding="utf-8") as f:

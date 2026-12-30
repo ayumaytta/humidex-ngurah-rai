@@ -21,7 +21,9 @@
       --extreme: #4a0e0e;
     }
 
-    * {
+    *,
+    *::before,
+    *::after {
       box-sizing: border-box;
     }
 
@@ -221,7 +223,6 @@
       white-space: nowrap;
     }
 
-    /* Legenda 5 kategori */
     .legend {
       margin-top: 18px;
       display: grid;
@@ -282,9 +283,15 @@
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 12px;
+      position: relative;
+    }
+
+    .print-wrap {
+      position: relative;
     }
 
     .btn {
+      width: 100%;
       border: 0;
       border-radius: 999px;
       padding: 13px 16px;
@@ -302,6 +309,43 @@
     .btn:disabled {
       opacity: 0.65;
       cursor: wait;
+    }
+
+    .print-menu {
+      position: absolute;
+      right: 0;
+      bottom: calc(100% + 8px);
+      z-index: 20;
+      min-width: 210px;
+      background: #ffffff;
+      color: var(--ink);
+      border-radius: 14px;
+      padding: 6px;
+      box-shadow: 0 12px 28px rgba(6, 33, 56, 0.28);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .print-menu[hidden] {
+      display: none;
+    }
+
+    .print-menu button {
+      border: 0;
+      background: transparent;
+      color: var(--ink);
+      padding: 10px 12px;
+      text-align: left;
+      border-radius: 10px;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .print-menu button:hover {
+      background: #eef3f8;
+      color: var(--navy);
     }
 
     .updated-info {
@@ -339,6 +383,7 @@
       }
 
       .actions,
+      .print-menu,
       .updated-info {
         display: none !important;
       }
@@ -391,7 +436,7 @@
   </style>
 </head>
 <body>
-  <main class="poster">
+  <main class="poster" id="poster">
     <header class="poster-top">
       <div class="coord-pill">
         Area Bandara Ngurah Rai<br />
@@ -413,16 +458,26 @@
 
     <div class="actions">
       <button type="button" class="btn" id="refreshBtn">Perbarui Data API</button>
-      <button type="button" class="btn" onclick="window.print()">Cetak</button>
+      <div class="print-wrap">
+        <button type="button" class="btn" id="printMenuBtn" aria-expanded="false" aria-controls="printMenu">
+          Cetak &#9662;
+        </button>
+        <div class="print-menu" id="printMenu" role="menu" hidden>
+          <button type="button" id="optPdf" role="menuitem">Simpan PDF</button>
+          <button type="button" id="optJpg" role="menuitem">Simpan JPG</button>
+        </div>
+      </div>
     </div>
 
     <div class="updated-info" id="updatedInfo">Memuat data...</div>
   </main>
 
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <script>
     const LAT = -8.7482;
     const LON = 115.1672;
     const TIMEZONE = "Asia/Makassar";
+    const CACHE_PREFIX = "humidex_ngurah_rai_v1_";
 
     const ICONS = {
       humidex: `
@@ -443,6 +498,9 @@
         </svg>
       `,
     };
+
+    let hasRenderedData = false;
+    let currentPeriodKey = "ngurah-rai";
 
     function hitungDewPointC(tempC, rh) {
       const a = 17.27;
@@ -482,6 +540,33 @@
       );
     }
 
+    function getPeriodKey(rows) {
+      if (!Array.isArray(rows) || rows.length === 0) return "";
+      return `${rows[0].tanggal}_${rows[rows.length - 1].tanggal}`;
+    }
+
+    function saveCache(payload) {
+      const key = getPeriodKey(payload?.data);
+      if (!key) return;
+      try {
+        localStorage.setItem(CACHE_PREFIX + key, JSON.stringify(payload));
+        localStorage.setItem(CACHE_PREFIX + "latest_key", key);
+      } catch (_) {}
+    }
+
+    function readCacheForPeriod(periodKey) {
+      try {
+        const key = periodKey || localStorage.getItem(CACHE_PREFIX + "latest_key");
+        if (!key) return null;
+        const raw = localStorage.getItem(CACHE_PREFIX + key);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed?.data) && parsed.data.length ? parsed : null;
+      } catch (_) {
+        return null;
+      }
+    }
+
     function renderCards(rows, lokasi, updatedWita, sourceLabel) {
       const container = document.getElementById("cards");
       const periodEl = document.getElementById("periodText");
@@ -490,6 +575,7 @@
       if (rows.length > 0) {
         const firstDate = rows[0].tanggal;
         const lastDate = rows[rows.length - 1].tanggal;
+        currentPeriodKey = `${firstDate}_sd_${lastDate}`;
         periodEl.innerHTML = `Periode: ${firstDate} s.d. ${lastDate}<br />Pesisir Selatan Bali`;
       }
 
@@ -529,24 +615,44 @@
         </article>
       `).join("");
 
+      hasRenderedData = rows.length > 0;
       const formattedTime = formatWita(updatedWita);
       info.textContent = `${sourceLabel}${formattedTime ? " · Update: " + formattedTime : ""}`;
     }
 
     async function loadFromJson() {
-      const res = await fetch("../data/humidex_3days.json", { cache: "no-store" });
+      const res = await fetch(`../data/humidex_3days.json?t=${Date.now()}`, { cache: "no-store" });
       if (!res.ok) throw new Error("JSON tidak tersedia");
       const payload = await res.json();
       const rows = Array.isArray(payload.data) ? payload.data : [];
       if (rows.length === 0) throw new Error("data kosong");
-      renderCards(rows, payload.lokasi, payload.last_updated_wita, "Arsip JSON");
+
+      const periodKey = getPeriodKey(rows);
+      const cached = readCacheForPeriod(periodKey);
+      const cachedTime = cached ? new Date(cached.last_updated_wita).getTime() : NaN;
+      const jsonTime = payload.last_updated_wita ? new Date(payload.last_updated_wita).getTime() : NaN;
+
+      if (cached && (!Number.isFinite(jsonTime) || (Number.isFinite(cachedTime) && cachedTime >= jsonTime))) {
+        renderCards(
+          cached.data,
+          cached.lokasi || payload.lokasi,
+          cached.last_updated_wita,
+          cached.sourceLabel || "Live API"
+        );
+      } else {
+        renderCards(rows, payload.lokasi, payload.last_updated_wita, "Arsip JSON");
+      }
     }
 
-    async function refreshFromApi() {
+    async function refreshFromApi({ silent = false } = {}) {
       const btn = document.getElementById("refreshBtn");
       const old = btn.textContent;
       btn.disabled = true;
       btn.textContent = "Memperbarui...";
+
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 12000);
+
       try {
         const params = new URLSearchParams({
           latitude: String(LAT),
@@ -556,7 +662,10 @@
           forecast_days: "3",
           timezone: TIMEZONE,
         });
-        const res = await fetch(`https://ensemble-api.open-meteo.com/v1/ensemble?${params}`);
+        const res = await fetch(`https://ensemble-api.open-meteo.com/v1/ensemble?${params}`, {
+          cache: "no-store",
+          signal: controller.signal,
+        });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const payload = await res.json();
         const daily = payload.daily || {};
@@ -574,17 +683,134 @@
             level: cat.level,
           };
         });
-        renderCards(rows, "Tuban / Kuta Selatan · Pesisir Bali", new Date().toISOString(), "Live API");
+        if (rows.length === 0) throw new Error("data API kosong");
+
+        const lokasi = "Tuban / Kuta Selatan · Pesisir Bali";
+        const updatedIso = new Date().toISOString();
+        saveCache({
+          data: rows,
+          lokasi,
+          last_updated_wita: updatedIso,
+          sourceLabel: "Live API",
+        });
+        renderCards(rows, lokasi, updatedIso, "Live API");
       } catch (err) {
-        document.getElementById("updatedInfo").textContent = `Gagal memuat API: ${err.message}`;
+        if (!hasRenderedData) {
+          const cached = readCacheForPeriod();
+          if (cached) {
+            renderCards(
+              cached.data,
+              cached.lokasi,
+              cached.last_updated_wita,
+              cached.sourceLabel || "Cache Lokal"
+            );
+          } else if (!silent) {
+            document.getElementById("updatedInfo").textContent = `Gagal memuat API: ${err.message}`;
+          }
+        }
       } finally {
+        clearTimeout(timer);
         btn.disabled = false;
         btn.textContent = old;
       }
     }
 
-    document.getElementById("refreshBtn").addEventListener("click", refreshFromApi);
-    loadFromJson().catch(() => refreshFromApi());
+    async function savePosterAsJpg() {
+      const btn = document.getElementById("printMenuBtn");
+      const poster = document.getElementById("poster");
+      if (!poster || typeof html2canvas !== "function") {
+        alert("Modul ekspor JPG belum siap; gunakan opsi Simpan PDF.");
+        return;
+      }
+
+      const oldText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = "Menyimpan JPG...";
+
+      try {
+        const canvas = await html2canvas(poster, {
+          scale: 2,
+          useCORS: true,
+          backgroundColor: "#0f568c",
+          ignoreElements: (el) =>
+            el.classList?.contains("actions") || el.classList?.contains("updated-info"),
+          onclone: (clonedDoc) => {
+            const clonedBody = clonedDoc.body;
+            if (clonedBody) {
+              clonedBody.style.background = "#0f568c";
+              clonedBody.style.padding = "0";
+            }
+            const clonedPoster = clonedDoc.getElementById("poster");
+            if (clonedPoster) {
+              clonedPoster.style.borderRadius = "0";
+              clonedPoster.style.boxShadow = "none";
+              clonedPoster.style.maxWidth = "100%";
+              clonedPoster.style.width = "100%";
+            }
+          },
+        });
+
+        const link = document.createElement("a");
+        link.download = `humidex-ngurah-rai-${currentPeriodKey}.jpg`;
+        link.href = canvas.toDataURL("image/jpeg", 0.92);
+        link.click();
+      } catch (err) {
+        alert(`Gagal menyimpan JPG: ${err.message}`);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = oldText;
+      }
+    }
+
+    function setPrintMenuOpen(open) {
+      const menu = document.getElementById("printMenu");
+      const btn = document.getElementById("printMenuBtn");
+      menu.hidden = !open;
+      btn.setAttribute("aria-expanded", String(open));
+    }
+
+    async function initPage() {
+      try {
+        await loadFromJson();
+      } catch (_) {
+        const cached = readCacheForPeriod();
+        if (cached) {
+          renderCards(
+            cached.data,
+            cached.lokasi,
+            cached.last_updated_wita,
+            cached.sourceLabel || "Cache Lokal"
+          );
+        }
+      }
+      refreshFromApi({ silent: true });
+    }
+
+    document.getElementById("refreshBtn").addEventListener("click", () => refreshFromApi({ silent: false }));
+
+    document.getElementById("printMenuBtn").addEventListener("click", (e) => {
+      e.stopPropagation();
+      const isOpen = !document.getElementById("printMenu").hidden;
+      setPrintMenuOpen(!isOpen);
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest(".print-wrap")) {
+        setPrintMenuOpen(false);
+      }
+    });
+
+    document.getElementById("optPdf").addEventListener("click", () => {
+      setPrintMenuOpen(false);
+      window.print();
+    });
+
+    document.getElementById("optJpg").addEventListener("click", () => {
+      setPrintMenuOpen(false);
+      savePosterAsJpg();
+    });
+
+    initPage();
   </script>
 </body>
 </html>
