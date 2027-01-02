@@ -6,37 +6,37 @@
   },
   "model": "ecmwf_ifs025_ensemble_mean",
   "timezone": "Asia/Makassar",
-  "last_updated_wita": "2027-01-01T15:46:39+08:00",
+  "last_updated_wita": "2027-01-02T15:23:18+08:00",
   "data": [
     {
-      "tanggal": "2027-01-01",
-      "temp_c": 27.0,
-      "rh_pct": 88.0,
-      "dew_point_c": 24.8,
-      "humidex": 39.2,
+      "tanggal": "2027-01-02",
+      "temp_c": 27.7,
+      "rh_pct": 84.0,
+      "dew_point_c": 24.7,
+      "humidex": 39.8,
       "kategori": "Sedikit Tidak Nyaman",
       "level": "mild",
       "saran": "Cukup hidrasi dan manfaatkan area teduh."
     },
     {
-      "tanggal": "2027-01-02",
-      "temp_c": 27.9,
-      "rh_pct": 84.0,
+      "tanggal": "2027-01-03",
+      "temp_c": 27.7,
+      "rh_pct": 85.0,
       "dew_point_c": 24.9,
-      "humidex": 40.2,
-      "kategori": "Tidak Nyaman",
-      "level": "moderate",
-      "saran": "Batasi aktivitas fisik berat di siang hari."
+      "humidex": 40.0,
+      "kategori": "Sedikit Tidak Nyaman",
+      "level": "mild",
+      "saran": "Cukup hidrasi dan manfaatkan area teduh."
     },
     {
-      "tanggal": "2027-01-03",
-      "temp_c": 28.0,
+      "tanggal": "2027-01-04",
+      "temp_c": 27.8,
       "rh_pct": 84.0,
-      "dew_point_c": 25.0,
-      "humidex": 40.4,
-      "kategori": "Tidak Nyaman",
-      "level": "moderate",
-      "saran": "Batasi aktivitas fisik berat di siang hari."
+      "dew_point_c": 24.8,
+      "humidex": 40.0,
+      "kategori": "Sedikit Tidak Nyaman",
+      "level": "mild",
+      "saran": "Cukup hidrasi dan manfaatkan area teduh."
     }
   ]
 }
